@@ -1,6 +1,7 @@
 import { auth } from "./firebase-config.js";
 import {
   GoogleAuthProvider,
+  signInWithPopup,
   signInWithRedirect,
   getRedirectResult,
   onAuthStateChanged,
@@ -9,8 +10,22 @@ import {
 
 const provider = new GoogleAuthProvider();
 
-export function login() {
-  return signInWithRedirect(auth, provider);
+// signInWithRedirectはauthDomain(firebaseapp.com)とアプリのドメイン(github.io)が
+// 別ドメインになるため、SafariのITPでクロスドメインの状態受け渡しがブロックされ
+// ログインが完了しないことがある。ポップアップを基本にし、ホーム画面PWA等で
+// ポップアップが使えない場合だけリダイレクトにフォールバックする。
+export async function login() {
+  try {
+    await signInWithPopup(auth, provider);
+  } catch (err) {
+    if (
+      err.code === "auth/popup-blocked" ||
+      err.code === "auth/operation-not-supported-in-this-environment"
+    ) {
+      return signInWithRedirect(auth, provider);
+    }
+    throw err;
+  }
 }
 
 export function logout() {
