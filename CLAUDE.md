@@ -20,7 +20,11 @@
 - Firebaseの設定値(APIキー等)や個人の医療情報をコミットログ・ドキュメントに実データのまま残さない。
 - Firestoreセキュリティルールは「自分のuidのデータしか読み書きできない」を維持する。ここを緩める変更は必ず理由を明記して確認を取る。
 - 新しい決定事項が出たら discussion-log.md に追記する。
-- **修正をpushするたびに、`index.html`のログイン画面にある`<p class="app-version">`の番号(v1, v2, ...)を1つ上げる。** GitHub Pagesはファイル名が変わらないためキャッシュで「更新したのに変わって見えない」ことがあり、実機側で「今見ているのが最新版かどうか」を判断する唯一の目印になる。
+- **修正をpushするたびに、バージョン番号(現在v6)を1つ上げ、2箇所を必ず両方更新する。**
+  1. `index.html`のログイン画面にある`<p class="app-version">`の表示文字列
+  2. 全てのローカルモジュールimport/scriptタグに付けている`?v=N`のクエリ文字列(`index.html`の`<script type="module" src="js/app.js?v=N">`、`app.js`が読む`./auth.js?v=N` `./scanner.js?v=N` `./jahis-parser.js?v=N` `./db.js?v=N`、`auth.js`と`db.js`が読む`./firebase-config.js?v=N`)
+
+  表示だけ上げてクエリ文字列を上げ忘れると、ログイン画面は最新に見えるのに`js/app.js`等の中身はブラウザキャッシュの古いままという事故が起きる(実際に一度発生した)。GitHub Pagesはファイル名が変わらずキャッシュされるため、この`?v=N`が唯一の強制キャッシュ回避手段。
 
 ## 開発の進め方の目安
 1. メインが実装する(UI・スキャン画面・Firebase連携)。JAHIS解析部分は jahis-parser-specialist に任せる。

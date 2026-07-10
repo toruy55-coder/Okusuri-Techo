@@ -1,7 +1,7 @@
-import { watchAuthState, login, logout, onRedirectError } from "./auth.js";
-import { startScanner } from "./scanner.js";
-import { parseJahisText } from "./jahis-parser.js";
-import { addScan, watchHistory, deleteScan, findScansByGroupId } from "./db.js";
+import { watchAuthState, login, logout, onRedirectError } from "./auth.js?v=6";
+import { startScanner } from "./scanner.js?v=6";
+import { parseJahisText } from "./jahis-parser.js?v=6";
+import { addScan, watchHistory, deleteScan, findScansByGroupId } from "./db.js?v=6";
 
 const views = {
   login: document.getElementById("view-login"),

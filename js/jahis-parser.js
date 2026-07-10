@@ -48,10 +48,12 @@ function emptyResult() {
 export function parseJahisText(rawText) {
   try {
     const lines = splitRecords(rawText);
-    if (lines.length === 0 || !lines[0].startsWith("JAHISTC")) {
+    if (lines.length === 0) {
       return emptyResult();
     }
 
+    // バージョンレコード(JAHISTC..)は仕様上あるはずだが、分割QRの実装によっては
+    // 省略されているケースも見られたため、無くても他のレコードは処理を続ける。
     const result = emptyResult();
     const drugsByRp = new Map();
     let sawKnownRecord = false;
