@@ -1,0 +1,166 @@
+import { watchAuthState, login, logout } from "./auth.js";
+import { startScanner } from "./scanner.js";
+import { parseJahisText } from "./jahis-parser.js";
+import { addScan, watchHistory, deleteScan } from "./db.js";
+
+const views = {
+  login: document.getElementById("view-login"),
+  scan: document.getElementById("view-scan"),
+  history: document.getElementById("view-history"),
+};
+
+const el = {
+  loginButton: document.getElementById("login-button"),
+  logoutButton: document.getElementById("logout-button"),
+  logoutButton2: document.getElementById("logout-button-2"),
+  navHistory: document.getElementById("nav-history"),
+  navScan: document.getElementById("nav-scan"),
+  scanCamera: document.getElementById("scan-camera"),
+  scanVideo: document.getElementById("scan-video"),
+  scanCanvas: document.getElementById("scan-canvas"),
+  scanResult: document.getElementById("scan-result"),
+  scanResultText: document.getElementById("scan-result-text"),
+  scanSaveStatus: document.getElementById("scan-save-status"),
+  scanNextButton: document.getElementById("scan-next-button"),
+  scanError: document.getElementById("scan-error"),
+  historyList: document.getElementById("history-list"),
+  historySyncStatus: document.getElementById("history-sync-status"),
+};
+
+let scannerController = null;
+let unwatchHistory = null;
+
+function setView(name) {
+  for (const [key, viewEl] of Object.entries(views)) {
+    viewEl.classList.toggle("hidden", key !== name);
+  }
+}
+
+function stopScannerIfRunning() {
+  if (scannerController) {
+    scannerController.stop();
+    scannerController = null;
+  }
+}
+
+function stopHistoryWatchIfRunning() {
+  if (unwatchHistory) {
+    unwatchHistory();
+    unwatchHistory = null;
+  }
+}
+
+async function beginScanning() {
+  el.scanError.classList.add("hidden");
+  el.scanResult.classList.add("hidden");
+  el.scanCamera.classList.remove("hidden");
+  try {
+    scannerController = await startScanner(el.scanVideo, el.scanCanvas, onDecode);
+  } catch (err) {
+    console.error("Camera error:", err);
+    el.scanError.textContent = "カメラを起動できませんでした。権限を確認してください。";
+    el.scanError.classList.remove("hidden");
+  }
+}
+
+async function onDecode(rawText) {
+  el.scanCamera.classList.add("hidden");
+  el.scanResultText.textContent = rawText;
+  el.scanResult.classList.remove("hidden");
+  el.scanSaveStatus.textContent = "保存中...";
+
+  const parsed = parseJahisText(rawText);
+  try {
+    await addScan(rawText, parsed);
+    el.scanSaveStatus.textContent = "保存しました";
+  } catch (err) {
+    console.error("Save error:", err);
+    el.scanSaveStatus.textContent = "保存に失敗しました";
+  }
+}
+
+el.scanNextButton.addEventListener("click", () => {
+  beginScanning();
+});
+
+el.loginButton.addEventListener("click", () => {
+  login();
+});
+
+el.logoutButton.addEventListener("click", () => {
+  logout();
+});
+el.logoutButton2.addEventListener("click", () => {
+  logout();
+});
+
+el.navHistory.addEventListener("click", () => {
+  stopScannerIfRunning();
+  setView("history");
+  unwatchHistory = watchHistory(renderHistory);
+});
+
+el.navScan.addEventListener("click", () => {
+  stopHistoryWatchIfRunning();
+  setView("scan");
+  beginScanning();
+});
+
+function formatScannedAt(scannedAt) {
+  if (!scannedAt || typeof scannedAt.toDate !== "function") {
+    return "同期中...";
+  }
+  return scannedAt.toDate().toLocaleString("ja-JP");
+}
+
+function renderHistory(items, fromCache) {
+  el.historySyncStatus.classList.toggle("hidden", !fromCache);
+  el.historyList.innerHTML = "";
+
+  for (const item of items) {
+    const li = document.createElement("li");
+
+    const scannedAt = document.createElement("p");
+    scannedAt.className = "scanned-at";
+    scannedAt.textContent = formatScannedAt(item.scannedAt);
+    li.appendChild(scannedAt);
+
+    const parseStatus = document.createElement("span");
+    parseStatus.className = `parse-status ${item.parsed?.parseStatus ?? "failed"}`;
+    parseStatus.textContent = item.parsed?.parseStatus ?? "failed";
+    li.appendChild(parseStatus);
+
+    if (item.parsed?.facilityName) {
+      const facilityName = document.createElement("p");
+      facilityName.className = "facility-name";
+      facilityName.textContent = item.parsed.facilityName;
+      li.appendChild(facilityName);
+    }
+
+    const rawText = document.createElement("pre");
+    rawText.textContent = item.rawText;
+    li.appendChild(rawText);
+
+    const deleteButton = document.createElement("button");
+    deleteButton.className = "delete-button";
+    deleteButton.textContent = "削除";
+    deleteButton.addEventListener("click", () => {
+      deleteScan(item.id);
+    });
+    li.appendChild(deleteButton);
+
+    el.historyList.appendChild(li);
+  }
+}
+
+watchAuthState((user) => {
+  stopScannerIfRunning();
+  stopHistoryWatchIfRunning();
+
+  if (user) {
+    setView("scan");
+    beginScanning();
+  } else {
+    setView("login");
+  }
+});

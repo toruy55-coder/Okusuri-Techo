@@ -1,0 +1,56 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>お薬手帳QR蓄積</title>
+<link rel="manifest" href="manifest.json">
+<link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+
+<div id="view-login" class="view hidden">
+  <h1>お薬手帳QR蓄積</h1>
+  <button id="login-button">Googleでログイン</button>
+</div>
+
+<div id="view-scan" class="view hidden">
+  <header>
+    <h1>スキャン</h1>
+    <nav>
+      <button id="nav-history">履歴</button>
+      <button id="logout-button">ログアウト</button>
+    </nav>
+  </header>
+
+  <div id="scan-camera">
+    <video id="scan-video" playsinline muted></video>
+    <canvas id="scan-canvas" class="hidden"></canvas>
+  </div>
+
+  <div id="scan-result" class="hidden">
+    <p class="label">読み取り結果</p>
+    <pre id="scan-result-text"></pre>
+    <p id="scan-save-status"></p>
+    <button id="scan-next-button">次のQRをスキャン</button>
+  </div>
+
+  <p id="scan-error" class="error hidden"></p>
+</div>
+
+<div id="view-history" class="view hidden">
+  <header>
+    <h1>履歴</h1>
+    <nav>
+      <button id="nav-scan">スキャンへ戻る</button>
+      <button id="logout-button-2">ログアウト</button>
+    </nav>
+  </header>
+  <p id="history-sync-status" class="pending-sync hidden">同期中...</p>
+  <ul id="history-list"></ul>
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/jsqr@1.4.0/dist/jsQR.js"></script>
+<script type="module" src="js/app.js"></script>
+</body>
+</html>

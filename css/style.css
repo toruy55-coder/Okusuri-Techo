@@ -1,0 +1,163 @@
+* {
+  box-sizing: border-box;
+}
+
+body {
+  margin: 0;
+  font-family: system-ui, sans-serif;
+  background: #f5f5f5;
+  color: #222;
+}
+
+.hidden {
+  display: none !important;
+}
+
+.view {
+  min-height: 100vh;
+  padding: 16px;
+}
+
+header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: 16px;
+}
+
+header nav button {
+  margin-left: 8px;
+}
+
+button {
+  font-size: 16px;
+  padding: 10px 16px;
+  border: none;
+  border-radius: 8px;
+  background: #2a7de1;
+  color: #fff;
+  cursor: pointer;
+}
+
+button:active {
+  opacity: 0.8;
+}
+
+#view-login {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  text-align: center;
+  gap: 24px;
+}
+
+#scan-camera {
+  position: relative;
+  width: 100%;
+  max-width: 480px;
+  margin: 0 auto;
+}
+
+#scan-video {
+  width: 100%;
+  border-radius: 8px;
+  background: #000;
+}
+
+#scan-result {
+  max-width: 480px;
+  margin: 16px auto;
+  padding: 12px;
+  background: #fff;
+  border-radius: 8px;
+}
+
+#scan-result .label {
+  font-weight: bold;
+  margin: 0 0 8px;
+}
+
+#scan-result pre {
+  white-space: pre-wrap;
+  word-break: break-all;
+  background: #f0f0f0;
+  padding: 8px;
+  border-radius: 4px;
+  max-height: 30vh;
+  overflow-y: auto;
+}
+
+.error {
+  color: #c0392b;
+  text-align: center;
+}
+
+#history-list {
+  list-style: none;
+  padding: 0;
+  max-width: 640px;
+  margin: 0 auto;
+}
+
+#history-list li {
+  background: #fff;
+  border-radius: 8px;
+  padding: 12px;
+  margin-bottom: 8px;
+}
+
+#history-list .scanned-at {
+  font-size: 14px;
+  color: #666;
+}
+
+#history-list .facility-name {
+  font-weight: bold;
+  margin: 4px 0;
+}
+
+#history-list .parse-status {
+  display: inline-block;
+  font-size: 12px;
+  padding: 2px 6px;
+  border-radius: 4px;
+  background: #eee;
+  margin-bottom: 6px;
+}
+
+#history-list .parse-status.ok {
+  background: #d4edda;
+  color: #155724;
+}
+
+#history-list .parse-status.partial {
+  background: #fff3cd;
+  color: #856404;
+}
+
+#history-list .parse-status.failed {
+  background: #f8d7da;
+  color: #721c24;
+}
+
+#history-list pre {
+  white-space: pre-wrap;
+  word-break: break-all;
+  font-size: 13px;
+  background: #f7f7f7;
+  padding: 6px;
+  border-radius: 4px;
+  max-height: 20vh;
+  overflow-y: auto;
+}
+
+#history-list .delete-button {
+  background: #c0392b;
+  margin-top: 8px;
+}
+
+.pending-sync {
+  font-size: 12px;
+  color: #856404;
+}
