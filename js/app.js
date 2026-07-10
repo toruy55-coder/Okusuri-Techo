@@ -1,7 +1,7 @@
 import { watchAuthState, login, logout, onRedirectError } from "./auth.js";
 import { startScanner } from "./scanner.js";
 import { parseJahisText } from "./jahis-parser.js";
-import { addScan, watchHistory, deleteScan } from "./db.js";
+import { addScan, watchHistory, deleteScan, findScansByGroupId } from "./db.js";
 
 const views = {
   login: document.getElementById("view-login"),
@@ -72,8 +72,31 @@ async function onDecode(rawText) {
 
   const parsed = parseJahisText(rawText);
   try {
-    await addScan(rawText, parsed);
-    el.scanSaveStatus.textContent = "保存しました";
+    // 1枚の処方箋が複数QRに分割されている場合(JAHIS 911レコード)、
+    // 同じgroupIdの読み取り済み分を確認し、二重保存を避けつつ進捗を表示する。
+    if (parsed.segment?.groupId) {
+      const existing = await findScansByGroupId(parsed.segment.groupId);
+      const alreadyCaptured = existing.some(
+        (item) => item.parsed?.segment?.partIndex === parsed.segment.partIndex
+      );
+
+      if (alreadyCaptured) {
+        el.scanSaveStatus.textContent = `このQR(${parsed.segment.partIndex}/${parsed.segment.totalParts})は読み取り済みです`;
+        return;
+      }
+
+      await addScan(rawText, parsed);
+      const capturedIndexes = [
+        ...existing.map((item) => item.parsed?.segment?.partIndex),
+        parsed.segment.partIndex,
+      ]
+        .filter((i) => i != null)
+        .sort((a, b) => a - b);
+      el.scanSaveStatus.textContent = `保存しました(${capturedIndexes.join(",")} / 全${parsed.segment.totalParts}枚)`;
+    } else {
+      await addScan(rawText, parsed);
+      el.scanSaveStatus.textContent = "保存しました";
+    }
   } catch (err) {
     console.error("Save error:", err);
     el.scanSaveStatus.textContent = "保存に失敗しました";
@@ -143,6 +166,20 @@ function renderHistory(items, fromCache) {
       facilityName.className = "facility-name";
       facilityName.textContent = item.parsed.facilityName;
       li.appendChild(facilityName);
+    }
+
+    if (item.parsed?.segment?.groupId) {
+      const segment = document.createElement("p");
+      segment.className = "scanned-at";
+      segment.textContent = `${item.parsed.segment.partIndex}/${item.parsed.segment.totalParts}枚目`;
+      li.appendChild(segment);
+    }
+
+    for (const med of item.parsed?.medicines ?? []) {
+      const medEl = document.createElement("p");
+      medEl.className = "facility-name";
+      medEl.textContent = [med.name, med.dosageText, med.caution].filter(Boolean).join(" / ");
+      li.appendChild(medEl);
     }
 
     const rawText = document.createElement("pre");
