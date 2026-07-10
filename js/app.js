@@ -1,4 +1,4 @@
-import { watchAuthState, login, logout } from "./auth.js";
+import { watchAuthState, login, logout, onRedirectError } from "./auth.js";
 import { startScanner } from "./scanner.js";
 import { parseJahisText } from "./jahis-parser.js";
 import { addScan, watchHistory, deleteScan } from "./db.js";
@@ -25,6 +25,7 @@ const el = {
   scanError: document.getElementById("scan-error"),
   historyList: document.getElementById("history-list"),
   historySyncStatus: document.getElementById("history-sync-status"),
+  loginError: document.getElementById("login-error"),
 };
 
 let scannerController = null;
@@ -83,8 +84,15 @@ el.scanNextButton.addEventListener("click", () => {
   beginScanning();
 });
 
-el.loginButton.addEventListener("click", () => {
-  login();
+el.loginButton.addEventListener("click", async () => {
+  el.loginError.classList.add("hidden");
+  try {
+    await login();
+  } catch (err) {
+    console.error("Login error:", err);
+    el.loginError.textContent = `ログインに失敗しました: ${err.code ?? err.message}`;
+    el.loginError.classList.remove("hidden");
+  }
 });
 
 el.logoutButton.addEventListener("click", () => {
@@ -163,4 +171,9 @@ watchAuthState((user) => {
   } else {
     setView("login");
   }
+});
+
+onRedirectError((err) => {
+  el.loginError.textContent = `ログインに失敗しました: ${err.code ?? err.message}`;
+  el.loginError.classList.remove("hidden");
 });

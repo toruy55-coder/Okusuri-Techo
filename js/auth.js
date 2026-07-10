@@ -10,7 +10,7 @@ import {
 const provider = new GoogleAuthProvider();
 
 export function login() {
-  signInWithRedirect(auth, provider);
+  return signInWithRedirect(auth, provider);
 }
 
 export function logout() {
@@ -21,6 +21,12 @@ export function watchAuthState(callback) {
   return onAuthStateChanged(auth, callback);
 }
 
+let redirectErrorHandlers = [];
+export function onRedirectError(handler) {
+  redirectErrorHandlers.push(handler);
+}
+
 getRedirectResult(auth).catch((err) => {
   console.error("Sign-in redirect error:", err);
+  redirectErrorHandlers.forEach((h) => h(err));
 });
