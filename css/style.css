@@ -57,6 +57,13 @@ button:active {
   gap: 24px;
 }
 
+.scan-instruction {
+  max-width: 480px;
+  margin: 0 auto 8px;
+  text-align: center;
+  color: #555;
+}
+
 #scan-camera {
   position: relative;
   width: 100%;
@@ -68,6 +75,20 @@ button:active {
   width: 100%;
   border-radius: 8px;
   background: #000;
+}
+
+/* 検出対象は中央の正方形だけ(js/scanner.jsのcrop処理と対応させる目安の枠) */
+#scan-guide {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  width: 60%;
+  aspect-ratio: 1 / 1;
+  transform: translate(-50%, -50%);
+  border: 3px solid #2a7de1;
+  border-radius: 8px;
+  box-shadow: 0 0 0 9999px rgba(0, 0, 0, 0.35);
+  pointer-events: none;
 }
 
 #scan-save-status {
