@@ -13,7 +13,7 @@
   <h1>お薬手帳QR蓄積</h1>
   <button id="login-button">Googleでログイン</button>
   <p id="login-error" class="error hidden"></p>
-  <p class="app-version">v6</p>
+  <p class="app-version">v7</p>
 </div>
 
 <div id="view-scan" class="view hidden">
@@ -30,11 +30,11 @@
     <canvas id="scan-canvas" class="hidden"></canvas>
   </div>
 
-  <div id="scan-result" class="hidden">
-    <p class="label">読み取り結果</p>
-    <pre id="scan-result-text"></pre>
-    <p id="scan-save-status"></p>
-    <button id="scan-next-button">次のQRをスキャン</button>
+  <p id="scan-save-status"></p>
+
+  <div id="scan-progress">
+    <p>今回のスキャンで読み取った件数:<span id="scan-count">0</span></p>
+    <ul id="scan-collected-list"></ul>
   </div>
 
   <p id="scan-error" class="error hidden"></p>
@@ -53,6 +53,6 @@
 </div>
 
 <script src="https://cdn.jsdelivr.net/npm/jsqr@1.4.0/dist/jsQR.js"></script>
-<script type="module" src="js/app.js?v=6"></script>
+<script type="module" src="js/app.js?v=7"></script>
 </body>
 </html>

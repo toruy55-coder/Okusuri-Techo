@@ -1,7 +1,7 @@
-import { watchAuthState, login, logout, onRedirectError } from "./auth.js?v=6";
-import { startScanner } from "./scanner.js?v=6";
-import { parseJahisText } from "./jahis-parser.js?v=6";
-import { addScan, watchHistory, deleteScan, findScansByGroupId } from "./db.js?v=6";
+import { watchAuthState, login, logout, onRedirectError } from "./auth.js?v=7";
+import { startScanner } from "./scanner.js?v=7";
+import { parseJahisText } from "./jahis-parser.js?v=7";
+import { addScan, watchHistory, deleteScan } from "./db.js?v=7";
 
 const views = {
   login: document.getElementById("view-login"),
@@ -18,10 +18,9 @@ const el = {
   scanCamera: document.getElementById("scan-camera"),
   scanVideo: document.getElementById("scan-video"),
   scanCanvas: document.getElementById("scan-canvas"),
-  scanResult: document.getElementById("scan-result"),
-  scanResultText: document.getElementById("scan-result-text"),
   scanSaveStatus: document.getElementById("scan-save-status"),
-  scanNextButton: document.getElementById("scan-next-button"),
+  scanCount: document.getElementById("scan-count"),
+  scanCollectedList: document.getElementById("scan-collected-list"),
   scanError: document.getElementById("scan-error"),
   historyList: document.getElementById("history-list"),
   historySyncStatus: document.getElementById("history-sync-status"),
@@ -30,6 +29,9 @@ const el = {
 
 let scannerController = null;
 let unwatchHistory = null;
+// 今回のスキャン画面表示中に読み取った内容の重複防止(カメラを止めずに回し続けるため、
+// 同じQRに何度も当たっても1回だけ保存する)
+let collectedRawTexts = new Set();
 
 function setView(name) {
   for (const [key, viewEl] of Object.entries(views)) {
@@ -53,8 +55,10 @@ function stopHistoryWatchIfRunning() {
 
 async function beginScanning() {
   el.scanError.classList.add("hidden");
-  el.scanResult.classList.add("hidden");
-  el.scanCamera.classList.remove("hidden");
+  el.scanSaveStatus.textContent = "";
+  collectedRawTexts = new Set();
+  el.scanCount.textContent = "0";
+  el.scanCollectedList.innerHTML = "";
   try {
     scannerController = await startScanner(el.scanVideo, el.scanCanvas, onDecode);
   } catch (err) {
@@ -64,48 +68,36 @@ async function beginScanning() {
   }
 }
 
+// カメラは止めずに回し続ける。同じQRに何度も当たっても、内容が既出なら無視するので
+// 「1枚読んで停止→次へボタン」のような手順は不要で、複数のQRを続けて読み取れる。
 async function onDecode(rawText) {
-  el.scanCamera.classList.add("hidden");
-  el.scanResultText.textContent = rawText;
-  el.scanResult.classList.remove("hidden");
-  el.scanSaveStatus.textContent = "保存中...";
+  if (collectedRawTexts.has(rawText)) {
+    return;
+  }
+  collectedRawTexts.add(rawText);
 
   const parsed = parseJahisText(rawText);
   try {
-    // 1枚の処方箋が複数QRに分割されている場合(JAHIS 911レコード)、
-    // 同じgroupIdの読み取り済み分を確認し、二重保存を避けつつ進捗を表示する。
-    if (parsed.segment?.groupId) {
-      const existing = await findScansByGroupId(parsed.segment.groupId);
-      const alreadyCaptured = existing.some(
-        (item) => item.parsed?.segment?.partIndex === parsed.segment.partIndex
-      );
-
-      if (alreadyCaptured) {
-        el.scanSaveStatus.textContent = `このQR(${parsed.segment.partIndex}/${parsed.segment.totalParts})は読み取り済みです`;
-        return;
-      }
-
-      await addScan(rawText, parsed);
-      const capturedIndexes = [
-        ...existing.map((item) => item.parsed?.segment?.partIndex),
-        parsed.segment.partIndex,
-      ]
-        .filter((i) => i != null)
-        .sort((a, b) => a - b);
-      el.scanSaveStatus.textContent = `保存しました(${capturedIndexes.join(",")} / 全${parsed.segment.totalParts}枚)`;
-    } else {
-      await addScan(rawText, parsed);
-      el.scanSaveStatus.textContent = "保存しました";
-    }
+    await addScan(rawText, parsed);
   } catch (err) {
     console.error("Save error:", err);
     el.scanSaveStatus.textContent = "保存に失敗しました";
+    collectedRawTexts.delete(rawText);
+    return;
   }
-}
 
-el.scanNextButton.addEventListener("click", () => {
-  beginScanning();
-});
+  el.scanSaveStatus.textContent = parsed.segment
+    ? `保存しました(${parsed.segment.partIndex}/${parsed.segment.totalParts})`
+    : "保存しました";
+  el.scanCount.textContent = String(collectedRawTexts.size);
+
+  const li = document.createElement("li");
+  const medSummary = (parsed.medicines ?? [])
+    .map((med) => [med.name, med.dosageText, med.caution].filter(Boolean).join(" / "))
+    .join(" / ");
+  li.textContent = medSummary || rawText.slice(0, 40);
+  el.scanCollectedList.appendChild(li);
+}
 
 el.loginButton.addEventListener("click", async () => {
   el.loginError.classList.add("hidden");

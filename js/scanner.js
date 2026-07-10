@@ -8,6 +8,8 @@ export async function startScanner(videoEl, canvasEl, onDecode) {
   const ctx = canvasEl.getContext("2d", { willReadFrequently: true });
   let rafId = null;
 
+  // 1枚読んだら停止するのではなく、回し続けたまま検出するたびに呼び出す。
+  // 同じ内容を連続で検出したときの重複防止は呼び出し側(app.js)の責務。
   function tick() {
     if (videoEl.readyState === videoEl.HAVE_ENOUGH_DATA) {
       canvasEl.width = videoEl.videoWidth;
@@ -17,7 +19,6 @@ export async function startScanner(videoEl, canvasEl, onDecode) {
       const result = jsQR(imageData.data, imageData.width, imageData.height);
       if (result) {
         onDecode(result.data);
-        return;
       }
     }
     rafId = requestAnimationFrame(tick);

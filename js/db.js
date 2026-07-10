@@ -1,12 +1,10 @@
-import { db, auth } from "./firebase-config.js?v=6";
+import { db, auth } from "./firebase-config.js?v=7";
 import {
   collection,
   addDoc,
   deleteDoc,
   doc,
   query,
-  where,
-  getDocs,
   orderBy,
   onSnapshot,
   serverTimestamp,
@@ -22,14 +20,6 @@ export function addScan(rawText, parsed) {
     scannedAt: serverTimestamp(),
     parsed,
   });
-}
-
-// JAHISの911分割制御レコード(parsed.segment.groupId)で同じ処方箋のQR群をまとめて
-// 取得する。1枚の処方箋が複数QRに分かれている場合、どこまで読み取り済みかを判定するために使う。
-export async function findScansByGroupId(groupId) {
-  const q = query(scansRef(), where("parsed.segment.groupId", "==", groupId));
-  const snapshot = await getDocs(q);
-  return snapshot.docs.map((d) => ({ id: d.id, ...d.data() }));
 }
 
 export function watchHistory(onChange) {

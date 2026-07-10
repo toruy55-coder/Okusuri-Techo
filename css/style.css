@@ -70,27 +70,41 @@ button:active {
   background: #000;
 }
 
-#scan-result {
+#scan-save-status {
   max-width: 480px;
-  margin: 16px auto;
+  margin: 8px auto;
+  text-align: center;
+  min-height: 1.2em;
+}
+
+#scan-progress {
+  max-width: 480px;
+  margin: 8px auto;
   padding: 12px;
   background: #fff;
   border-radius: 8px;
 }
 
-#scan-result .label {
+#scan-progress p {
   font-weight: bold;
   margin: 0 0 8px;
 }
 
-#scan-result pre {
-  white-space: pre-wrap;
-  word-break: break-all;
-  background: #f0f0f0;
-  padding: 8px;
-  border-radius: 4px;
+#scan-collected-list {
+  list-style: none;
+  padding: 0;
+  margin: 0;
   max-height: 30vh;
   overflow-y: auto;
+}
+
+#scan-collected-list li {
+  background: #f0f0f0;
+  border-radius: 4px;
+  padding: 6px 8px;
+  margin-bottom: 6px;
+  font-size: 14px;
+  word-break: break-word;
 }
 
 .error {
