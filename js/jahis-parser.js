@@ -97,6 +97,7 @@ export function parseJahisText(rawText) {
           const med = drugsByRp.get(rp) || {};
           med.dosageText = fields[2] || null;
           med.days = fields[3] || null;
+          med.daysUnit = fields[4] || null; // 調剤単位(日分/回分/調剤 等)
           drugsByRp.set(rp, med);
           sawKnownRecord = true;
           break;

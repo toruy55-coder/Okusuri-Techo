@@ -50,7 +50,7 @@ users/{uid}/scans/{scanId}
     issuedAt:      string | null        # "YYYY-MM-DD"(訪問日/調剤日)
     facilityName:  string | null        # 調剤を行った薬局名(レコード11)
     clinicName:    string | null        # 処方元の医療機関名(レコード51)
-    medicines:     array | null         # [{ name, quantity, unit, caution, dosageText, days }]
+    medicines:     array | null         # [{ name, quantity, unit, caution, dosageText, days, daysUnit }]
     parseStatus:   "ok" | "partial" | "failed"
     segment:       { groupId, totalParts, partIndex } | null  # JAHIS 911レコード由来。現状未使用(12章参照)
   }
@@ -124,7 +124,7 @@ const parity = md.get(ZXing.ResultMetadataType.STRUCTURED_APPEND_PARITY);
 | 51 | 処方-医療機関レコード | 医療機関名称, 都道府県, 点数表, コード, レコード作成者 | `clinicName`(処方元の医療機関名。11とは別フィールドとして両方保持する) |
 | 201 | 薬品レコード | **RP番号**, 薬品名称, 用量, 単位名, 薬品コード種別, 薬品コード, レコード作成者, ... | `medicines[].name/quantity/unit` |
 | 291 | 薬品服用注意レコード | **RP番号**, 内容, レコード作成者 | `medicines[].caution` |
-| 301 | 用法レコード | **RP番号**, 用法名称, 調剤数量, 調剤単位, 剤形コード, 用法コード種別, 用法コード, レコード作成者 | `medicines[].dosageText/days` |
+| 301 | 用法レコード | **RP番号**, 用法名称, 調剤数量, 調剤単位, 剤形コード, 用法コード種別, 用法コード, レコード作成者 | `medicines[].dosageText/days/daysUnit`(何日分か。例:`28`+`日分`) |
 | 911 | 分割制御レコード | データ固有ID, 分割数, データ連番 | `segment`(レコード単位分割の場合。今回の実データでは未出現、12章参照) |
 
 **201・291・301はいずれも先頭パラメータが「RP番号」であり、これをキーに同一薬剤の情報として1つの `medicines` 要素にマージする。**

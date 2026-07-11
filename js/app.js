@@ -1,7 +1,7 @@
-import { watchAuthState, login, logout, onRedirectError } from "./auth.js?v=10";
-import { startScanner } from "./scanner.js?v=10";
-import { parseJahisText } from "./jahis-parser.js?v=10";
-import { addScan, watchHistory, deleteScan } from "./db.js?v=10";
+import { watchAuthState, login, logout, onRedirectError } from "./auth.js?v=11";
+import { startScanner } from "./scanner.js?v=11";
+import { parseJahisText } from "./jahis-parser.js?v=11";
+import { addScan, watchHistory, deleteScan } from "./db.js?v=11";
 
 const views = {
   login: document.getElementById("view-login"),
@@ -84,14 +84,17 @@ function renderSaProgress() {
     (missing.length > 0 ? `(残り: ${missing.join(",")}枚目)` : "");
 }
 
+function formatMedicine(med) {
+  const days = med.days ? `${med.days}${med.daysUnit ?? ""}` : null;
+  return [med.name, med.dosageText, days, med.caution].filter(Boolean).join(" / ");
+}
+
 async function saveScan(rawText) {
   const parsed = parseJahisText(rawText);
   await addScan(rawText, parsed);
 
   const li = document.createElement("li");
-  const medSummary = (parsed.medicines ?? [])
-    .map((med) => [med.name, med.dosageText, med.caution].filter(Boolean).join(" / "))
-    .join(" / ");
+  const medSummary = (parsed.medicines ?? []).map(formatMedicine).join(" / ");
   li.textContent = medSummary || rawText.slice(0, 40);
   el.scanCollectedList.appendChild(li);
 }
@@ -226,7 +229,7 @@ function renderHistory(items, fromCache) {
     for (const med of item.parsed?.medicines ?? []) {
       const medEl = document.createElement("p");
       medEl.className = "facility-name";
-      medEl.textContent = [med.name, med.dosageText, med.caution].filter(Boolean).join(" / ");
+      medEl.textContent = formatMedicine(med);
       li.appendChild(medEl);
     }
 
