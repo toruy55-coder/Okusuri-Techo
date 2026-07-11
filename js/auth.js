@@ -1,4 +1,4 @@
-import { auth } from "./firebase-config.js?v=9";
+import { auth } from "./firebase-config.js?v=10";
 import {
   GoogleAuthProvider,
   signInWithPopup,

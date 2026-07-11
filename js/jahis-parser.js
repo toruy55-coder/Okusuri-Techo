@@ -4,7 +4,7 @@
 const RECORD = {
   DISPENSE_DATE: "5", // 調剤等年月日レコード
   DISPENSE_FACILITY: "11", // 調剤-医療機関等レコード(薬局名)
-  PRESCRIBE_FACILITY: "51", // 処方-医療機関レコード(医療機関名、11が無い場合のフォールバック)
+  PRESCRIBE_FACILITY: "51", // 処方-医療機関レコード(処方元の医療機関名)
   DRUG: "201", // 薬品レコード
   DRUG_CAUTION: "291", // 薬品服用注意レコード
   DOSAGE: "301", // 用法レコード
@@ -36,7 +36,8 @@ function parseDate(value) {
 function emptyResult() {
   return {
     issuedAt: null,
-    facilityName: null,
+    facilityName: null, // 調剤を行った薬局名(レコード11)
+    clinicName: null, // 処方元の医療機関名(レコード51)
     medicines: null,
     parseStatus: "failed",
     // 1枚の処方箋データが複数QRに分割されている場合の911レコード由来の情報。
@@ -70,7 +71,7 @@ export function parseJahisText(rawText) {
           sawKnownRecord = true;
           break;
         case RECORD.PRESCRIBE_FACILITY:
-          result.facilityName = result.facilityName || fields[1] || null;
+          result.clinicName = fields[1] || result.clinicName;
           sawKnownRecord = true;
           break;
         case RECORD.DRUG: {

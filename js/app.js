@@ -1,7 +1,7 @@
-import { watchAuthState, login, logout, onRedirectError } from "./auth.js?v=9";
-import { startScanner } from "./scanner.js?v=9";
-import { parseJahisText } from "./jahis-parser.js?v=9";
-import { addScan, watchHistory, deleteScan } from "./db.js?v=9";
+import { watchAuthState, login, logout, onRedirectError } from "./auth.js?v=10";
+import { startScanner } from "./scanner.js?v=10";
+import { parseJahisText } from "./jahis-parser.js?v=10";
+import { addScan, watchHistory, deleteScan } from "./db.js?v=10";
 
 const views = {
   login: document.getElementById("view-login"),
@@ -195,10 +195,24 @@ function renderHistory(items, fromCache) {
     parseStatus.textContent = item.parsed?.parseStatus ?? "failed";
     li.appendChild(parseStatus);
 
+    if (item.parsed?.issuedAt) {
+      const issuedAt = document.createElement("p");
+      issuedAt.className = "scanned-at";
+      issuedAt.textContent = `訪問日: ${item.parsed.issuedAt}`;
+      li.appendChild(issuedAt);
+    }
+
+    if (item.parsed?.clinicName) {
+      const clinicName = document.createElement("p");
+      clinicName.className = "facility-name";
+      clinicName.textContent = `医療機関: ${item.parsed.clinicName}`;
+      li.appendChild(clinicName);
+    }
+
     if (item.parsed?.facilityName) {
       const facilityName = document.createElement("p");
       facilityName.className = "facility-name";
-      facilityName.textContent = item.parsed.facilityName;
+      facilityName.textContent = `薬局: ${item.parsed.facilityName}`;
       li.appendChild(facilityName);
     }
 
@@ -223,8 +237,19 @@ function renderHistory(items, fromCache) {
     const deleteButton = document.createElement("button");
     deleteButton.className = "delete-button";
     deleteButton.textContent = "削除";
+    let confirmTimer = null;
     deleteButton.addEventListener("click", () => {
-      deleteScan(item.id);
+      if (deleteButton.dataset.confirming) {
+        clearTimeout(confirmTimer);
+        deleteScan(item.id);
+        return;
+      }
+      deleteButton.dataset.confirming = "1";
+      deleteButton.textContent = "本当に削除しますか？";
+      confirmTimer = setTimeout(() => {
+        delete deleteButton.dataset.confirming;
+        deleteButton.textContent = "削除";
+      }, 4000);
     });
     li.appendChild(deleteButton);
 

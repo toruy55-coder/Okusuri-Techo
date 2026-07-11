@@ -47,8 +47,9 @@ users/{uid}/scans/{scanId}
   rawText:      string                 # QRの生データ(結合済みの場合は結合後の全文)。解析成否に関わらず必ず保存
   scannedAt:    timestamp               # serverTimestamp()
   parsed: {
-    issuedAt:      string | null        # "YYYY-MM-DD"
-    facilityName:  string | null
+    issuedAt:      string | null        # "YYYY-MM-DD"(訪問日/調剤日)
+    facilityName:  string | null        # 調剤を行った薬局名(レコード11)
+    clinicName:    string | null        # 処方元の医療機関名(レコード51)
     medicines:     array | null         # [{ name, quantity, unit, caution, dosageText, days }]
     parseStatus:   "ok" | "partial" | "failed"
     segment:       { groupId, totalParts, partIndex } | null  # JAHIS 911レコード由来。現状未使用(12章参照)
@@ -57,6 +58,7 @@ users/{uid}/scans/{scanId}
 
 - `rawText` は解析の成否によらず必ず保存する(仕様不明・パース失敗でも生データは残す)。
 - `parsed.medicines` は同一RP番号(処方単位)の201/291/301レコードをマージした配列。
+- 履歴一覧の削除操作は誤操作防止のため2段階:1回目のタップで「本当に削除しますか？」に表示が変わり、その状態で再度タップすると実際に削除される(4秒操作が無ければ「削除」表示に自動で戻る)。
 
 ## 5. 認証仕様
 
@@ -118,8 +120,8 @@ const parity = md.get(ZXing.ResultMetadataType.STRUCTURED_APPEND_PARITY);
 | レコード番号 | 名称 | 主なフィールド(番号順) | 用途 |
 |---|---|---|---|
 | 5 | 調剤等年月日レコード | 年月日, レコード作成者 | `issuedAt` |
-| 11 | 調剤-医療機関等レコード | 医療機関等名称, 都道府県, 点数表, コード, 郵便番号, 住所, 電話番号, レコード作成者 | `facilityName`(第一候補) |
-| 51 | 処方-医療機関レコード | 医療機関名称, 都道府県, 点数表, コード, レコード作成者 | `facilityName`(11が無い場合のフォールバック) |
+| 11 | 調剤-医療機関等レコード | 医療機関等名称, 都道府県, 点数表, コード, 郵便番号, 住所, 電話番号, レコード作成者 | `facilityName`(薬局名) |
+| 51 | 処方-医療機関レコード | 医療機関名称, 都道府県, 点数表, コード, レコード作成者 | `clinicName`(処方元の医療機関名。11とは別フィールドとして両方保持する) |
 | 201 | 薬品レコード | **RP番号**, 薬品名称, 用量, 単位名, 薬品コード種別, 薬品コード, レコード作成者, ... | `medicines[].name/quantity/unit` |
 | 291 | 薬品服用注意レコード | **RP番号**, 内容, レコード作成者 | `medicines[].caution` |
 | 301 | 用法レコード | **RP番号**, 用法名称, 調剤数量, 調剤単位, 剤形コード, 用法コード種別, 用法コード, レコード作成者 | `medicines[].dosageText/days` |

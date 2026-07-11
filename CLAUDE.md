@@ -20,7 +20,7 @@
 - Firebaseの設定値(APIキー等)や個人の医療情報をコミットログ・ドキュメントに実データのまま残さない。
 - Firestoreセキュリティルールは「自分のuidのデータしか読み書きできない」を維持する。ここを緩める変更は必ず理由を明記して確認を取る。
 - 新しい決定事項が出たら discussion-log.md に追記する。
-- **修正をpushするたびに、バージョン番号(現在v9)を1つ上げ、2箇所を必ず両方更新する。**
+- **修正をpushするたびに、バージョン番号(現在v10)を1つ上げ、2箇所を必ず両方更新する。**
   1. `index.html`のログイン画面にある`<p class="app-version">`の表示文字列
   2. 全てのローカルモジュールimport/scriptタグに付けている`?v=N`のクエリ文字列(`index.html`の`<script type="module" src="js/app.js?v=N">`、`app.js`が読む`./auth.js?v=N` `./scanner.js?v=N` `./jahis-parser.js?v=N` `./db.js?v=N`、`auth.js`と`db.js`が読む`./firebase-config.js?v=N`)
 
