@@ -1,7 +1,7 @@
-import { watchAuthState, login, logout, onRedirectError } from "./auth.js?v=8";
-import { startScanner } from "./scanner.js?v=8";
-import { parseJahisText } from "./jahis-parser.js?v=8";
-import { addScan, watchHistory, deleteScan } from "./db.js?v=8";
+import { watchAuthState, login, logout, onRedirectError } from "./auth.js?v=9";
+import { startScanner } from "./scanner.js?v=9";
+import { parseJahisText } from "./jahis-parser.js?v=9";
+import { addScan, watchHistory, deleteScan } from "./db.js?v=9";
 
 const views = {
   login: document.getElementById("view-login"),
@@ -32,6 +32,9 @@ let unwatchHistory = null;
 // 今回のスキャン画面表示中に読み取った内容の重複防止(カメラを止めずに回し続けるため、
 // 同じQRに何度も当たっても1回だけ保存する)
 let collectedRawTexts = new Set();
+// 構造的連接(コード連結)で分割されたQR群の収集状況。
+// 4枚全部揃ってから結合して1件として保存する。{ total, parity, parts: Map<index, text> }
+let saSession = null;
 
 function setView(name) {
   for (const [key, viewEl] of Object.entries(views)) {
@@ -57,6 +60,7 @@ async function beginScanning() {
   el.scanError.classList.add("hidden");
   el.scanSaveStatus.textContent = "";
   collectedRawTexts = new Set();
+  saSession = null;
   el.scanCount.textContent = "0";
   el.scanCollectedList.innerHTML = "";
   try {
@@ -68,28 +72,21 @@ async function beginScanning() {
   }
 }
 
-// カメラは止めずに回し続ける。同じQRに何度も当たっても、内容が既出なら無視するので
-// 「1枚読んで停止→次へボタン」のような手順は不要で、複数のQRを続けて読み取れる。
-async function onDecode(rawText) {
-  if (collectedRawTexts.has(rawText)) {
-    return;
+function renderSaProgress() {
+  const capturedIndexes = [...saSession.parts.keys()].sort((a, b) => a - b);
+  const missing = [];
+  for (let i = 1; i <= saSession.total; i++) {
+    if (!saSession.parts.has(i)) missing.push(i);
   }
-  collectedRawTexts.add(rawText);
+  el.scanCount.textContent = `${capturedIndexes.length}/${saSession.total}`;
+  el.scanSaveStatus.textContent =
+    `QRコードは全部で${saSession.total}個です。読み取り済み: ${capturedIndexes.join(",")}枚目` +
+    (missing.length > 0 ? `(残り: ${missing.join(",")}枚目)` : "");
+}
 
+async function saveScan(rawText) {
   const parsed = parseJahisText(rawText);
-  try {
-    await addScan(rawText, parsed);
-  } catch (err) {
-    console.error("Save error:", err);
-    el.scanSaveStatus.textContent = "保存に失敗しました";
-    collectedRawTexts.delete(rawText);
-    return;
-  }
-
-  el.scanSaveStatus.textContent = parsed.segment
-    ? `保存しました(${parsed.segment.partIndex}/${parsed.segment.totalParts})`
-    : "保存しました";
-  el.scanCount.textContent = String(collectedRawTexts.size);
+  await addScan(rawText, parsed);
 
   const li = document.createElement("li");
   const medSummary = (parsed.medicines ?? [])
@@ -97,6 +94,51 @@ async function onDecode(rawText) {
     .join(" / ");
   li.textContent = medSummary || rawText.slice(0, 40);
   el.scanCollectedList.appendChild(li);
+}
+
+// カメラは止めずに回し続け、検出するたびに呼ばれる。
+// 構造的連接(sa)付きのQRは即保存せず、全枚数が揃ってから結合して1件として保存する。
+// sa無しの単独QRは従来通りその場で1件として保存する。
+async function onDecode(rawText, sa) {
+  try {
+    if (sa) {
+      if (saSession && (saSession.total !== sa.total || saSession.parity !== sa.parity)) {
+        // 別の処方箋のQR群を読み始めた場合は収集をやり直す
+        saSession = null;
+      }
+      if (!saSession) {
+        saSession = { total: sa.total, parity: sa.parity, parts: new Map() };
+      }
+      if (saSession.parts.has(sa.index)) {
+        return;
+      }
+      saSession.parts.set(sa.index, rawText);
+      renderSaProgress();
+
+      if (saSession.parts.size === saSession.total) {
+        const combined = [...saSession.parts.entries()]
+          .sort((a, b) => a[0] - b[0])
+          .map(([, text]) => text)
+          .join("");
+        await saveScan(combined);
+        el.scanSaveStatus.textContent = `全${saSession.total}枚を読み取り、1件として保存しました`;
+        saSession = null;
+      }
+      return;
+    }
+
+    if (collectedRawTexts.has(rawText)) {
+      return;
+    }
+    collectedRawTexts.add(rawText);
+    await saveScan(rawText);
+    el.scanSaveStatus.textContent = "保存しました";
+    el.scanCount.textContent = String(collectedRawTexts.size);
+  } catch (err) {
+    console.error("Save error:", err);
+    el.scanSaveStatus.textContent = "保存に失敗しました";
+    collectedRawTexts.delete(rawText);
+  }
 }
 
 el.loginButton.addEventListener("click", async () => {

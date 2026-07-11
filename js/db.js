@@ -1,4 +1,4 @@
-import { db, auth } from "./firebase-config.js?v=8";
+import { db, auth } from "./firebase-config.js?v=9";
 import {
   collection,
   addDoc,
