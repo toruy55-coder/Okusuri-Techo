@@ -91,6 +91,24 @@ button:active {
   pointer-events: none;
 }
 
+#scan-pdf {
+  max-width: 480px;
+  margin: 12px auto 0;
+  text-align: center;
+}
+
+#scan-pdf button {
+  background: #fff;
+  color: #2a7de1;
+  border: 2px solid #2a7de1;
+}
+
+#scan-pdf button:disabled {
+  border-color: #bbb;
+  color: #bbb;
+  cursor: default;
+}
+
 #scan-save-status {
   max-width: 480px;
   margin: 8px auto;

@@ -3,6 +3,8 @@
 //       (2)QRコード規格の「構造的連接(Structured Append)」ヘッダーを取得できる。
 //          処方箋の複数QRは1つのJAHISデータをこの機能で分割している場合があり、
 //          「何枚目/全何枚」はデータ本文ではなくこのヘッダーにしか入っていない。
+import { decodeLuminanceSource } from "./qr-decode.js?v=12";
+
 export async function startScanner(videoEl, canvasEl, onDecode) {
   const stream = await navigator.mediaDevices.getUserMedia({
     video: { facingMode: "environment" },
@@ -11,12 +13,11 @@ export async function startScanner(videoEl, canvasEl, onDecode) {
   await videoEl.play();
 
   const ctx = canvasEl.getContext("2d", { willReadFrequently: true });
-  const reader = new ZXing.QRCodeReader();
-  const hints = new Map();
-  hints.set(ZXing.DecodeHintType.TRY_HARDER, true);
 
   let rafId = null;
   let lastDecodeAt = 0;
+  // PDF解析中はデコードを止めてCPUを空ける(カメラ映像とストリームはそのまま)
+  let paused = false;
 
   // 検出対象は中央の正方形だけ(画面のガイド枠と対応)。複数QRが同時に写り込んで
   // 特定の1枚ばかり検出される事故を防ぎ、1枚ずつ狙って読む運用にする。
@@ -25,6 +26,7 @@ export async function startScanner(videoEl, canvasEl, onDecode) {
   // 個体があった(4枚中1枚)。そのため等倍で失敗したら1/2・1/3に縮小して再試行する。
   function tick(now) {
     rafId = requestAnimationFrame(tick);
+    if (paused) return;
     if (videoEl.readyState !== videoEl.HAVE_ENOUGH_DATA) return;
     if (now - lastDecodeAt < 200) return;
     lastDecodeAt = now;
@@ -41,16 +43,10 @@ export async function startScanner(videoEl, canvasEl, onDecode) {
       canvasEl.height = size;
       ctx.drawImage(videoEl, sx, sy, cropSize, cropSize, 0, 0, size, size);
 
-      try {
-        const luminance = new ZXing.HTMLCanvasElementLuminanceSource(canvasEl);
-        const bitmap = new ZXing.BinaryBitmap(new ZXing.HybridBinarizer(luminance));
-        const result = reader.decode(bitmap, hints);
-        onDecode(result.getText(), extractStructuredAppend(result));
+      const found = decodeLuminanceSource(new ZXing.HTMLCanvasElementLuminanceSource(canvasEl));
+      if (found) {
+        onDecode(found.text, found.sa);
         return;
-      } catch (err) {
-        // NotFoundException: このスケールでは読めなかった。次のスケールへ。
-      } finally {
-        reader.reset();
       }
     }
   }
@@ -61,23 +57,11 @@ export async function startScanner(videoEl, canvasEl, onDecode) {
       if (rafId) cancelAnimationFrame(rafId);
       stream.getTracks().forEach((t) => t.stop());
     },
-  };
-}
-
-// 構造的連接ヘッダー(8bit: 上位4bit=何枚目-1, 下位4bit=全枚数-1)と、
-// 同じ分割グループかを判定するためのパリティ値を取り出す。無ければ単独QR。
-function extractStructuredAppend(result) {
-  const md = result.getResultMetadata();
-  if (!md || !md.has(ZXing.ResultMetadataType.STRUCTURED_APPEND_SEQUENCE)) {
-    return null;
-  }
-  const seq = md.get(ZXing.ResultMetadataType.STRUCTURED_APPEND_SEQUENCE);
-  const parity = md.has(ZXing.ResultMetadataType.STRUCTURED_APPEND_PARITY)
-    ? md.get(ZXing.ResultMetadataType.STRUCTURED_APPEND_PARITY)
-    : null;
-  return {
-    index: (seq >> 4) + 1,
-    total: (seq & 0x0f) + 1,
-    parity,
+    pause() {
+      paused = true;
+    },
+    resume() {
+      paused = false;
+    },
   };
 }
